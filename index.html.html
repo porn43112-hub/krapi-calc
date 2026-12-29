@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>กระปี๋คำนวณ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .tab-active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .sticky-summary {
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-28">
+  <!-- Header -->
+  <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-xl">
+          🎫
+        </div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">กระปี๋คำนวณ</h1>
+          <p class="text-[11px] text-teal-100">บันทึกตั๋ว • คำนวณยอด • ตัดวีค 1-16 / 17-31</p>
+        </div>
+      </div>
+      <div id="editBadge" class="hidden bg-amber-400 text-amber-950 text-xs font-bold px-2.5 py-1 rounded-full">
+        กำลังแก้ไข
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-3xl mx-auto px-4 pb-3">
+      <div class="grid grid-cols-2 gap-2 bg-teal-800/50 p-1 rounded-xl">
+        <button id="tabDailyBtn" onclick="switchTab('daily')" class="tab-active py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5">
+          <span>📝</span> บันทึกประจำวัน
+        </button>
+        <button id="tabSummaryBtn" onclick="switchTab('summary')" class="text-teal-100 hover:bg-white/10 py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5">
+          <span>📊</span> สรุปยอดตัดวีค
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 pt-4">
+    <!-- ==================== TAB 1: DAILY ENTRY ==================== -->
+    <section id="dailySection" class="space-y-4">
+      <!-- Work & Staff Info Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-teal-800 flex items-center gap-1.5">
+            <span>👤</span> ข้อมูลการทำงาน
+          </h2>
+          <button type="button" onclick="loadPreviousDayEndTickets()" class="text-xs bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg font-semibold transition">
+            ⟳ ดึงเลขตั๋ววันก่อน
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่</label>
+            <input type="date" id="workDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาเข้างาน</label>
+            <input type="time" id="startTime" onchange="calculateAll()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาเลิกงาน</label>
+            <input type="time" id="endTime" onchange="calculateAll()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อพนักงาน</label>
+            <input type="text" id="staffName" placeholder="กรอกชื่อ-นามสกุล" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">สายรถ</label>
+            <input type="text" id="busRoute" placeholder="เช่น 80" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์รถ</label>
+            <input type="text" id="busNumber" placeholder="เช่น 6-55123" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์เครื่อง EDC</label>
+            <input type="text" id="edcNumber" placeholder="เช่น EDC-001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุ (ถ้ามี)</label>
+            <input type="text" id="note" placeholder="เช่น ควงกะ / รถเสีย" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ticket Calculator Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <h2 class="text-sm font-bold text-teal-800 flex items-center gap-1.5">
+            <span>🎟️</span> คำนวณหน้าตั๋ว (9 - 25 บาท)
+          </h2>
+          <button type="button" onclick="clearTicketInputs()" class="text-xs text-rose-600 hover:underline font-medium">
+            ล้างเลขตั๋ว
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2 px-2 text-center w-12">ราคา</th>
+                <th class="py-2 px-1.5 text-center">เลขเริ่มต้น</th>
+                <th class="py-2 px-1.5 text-center">เลขตอนเลิก</th>
+                <th class="py-2 px-1 text-center w-16">ม้วนใหม่</th>
+                <th class="py-2 px-2 text-right w-14">ใบ</th>
+                <th class="py-2 px-2 text-right w-20">บาท</th>
+              </tr>
+            </thead>
+            <tbody id="ticketTableBody" class="divide-y divide-slate-100">
+              <!-- Rows injected by JS -->
+            </tbody>
+            <tfoot>
+              <tr class="bg-teal-50 font-bold text-teal-900 border-t-2 border-teal-200">
+                <td colspan="4" class="py-2.5 px-3 text-right text-xs">รวมตั๋วทั้งหมด</td>
+                <td id="totalTicketsCount" class="py-2.5 px-2 text-right text-sm">0</td>
+                <td id="totalTicketsAmount" class="py-2.5 px-2 text-right text-sm">0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+          💡 <strong>วิธีใช้ช่องม้วนใหม่:</strong> กดปุ่ม <strong>+ม้วน</strong> กรณีเบิกตั๋วม้วนใหม่ระหว่างกะ ระบบจะเปิดช่องกรอกเลขเริ่ม-เลขเลิกของม้วนเพิ่มเติมให้คำนวณรวมกันอัตโนมัติ (สูตร: เลขเลิก − เลขเริ่มต้น)
+        </div>
+      </div>
+
+      <!-- Income / Allowance / OT / Percentage Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <h2 class="text-sm font-bold text-teal-800 border-b border-slate-100 pb-2 flex items-center gap-1.5">
+          <span>💰</span> สรุปยอดเงิน เบี้ยเลี้ยง โอที และเปอร์เซ็นต์
+        </h2>
+
+        <!-- Cash comparison -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="text-xs text-slate-500 font-medium">ยอดเงินรวม (หน้าตั๋ว)</div>
+            <div id="expectedTotalDisplay" class="text-xl font-bold text-slate-800 mt-0.5">0.00 <span class="text-xs font-normal">บ.</span></div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-teal-300 ring-1 ring-teal-100">
+            <label class="block text-xs text-teal-800 font-semibold mb-1">ยอดเงินที่นับได้จริง (บ.)</label>
+            <input type="number" step="0.01" id="actualCash" oninput="calculateAll()" placeholder="0.00" class="w-full text-lg font-bold text-teal-900 outline-none bg-transparent" />
+          </div>
+        </div>
+
+        <div id="cashDiffBox" class="rounded-xl px-3 py-2 text-sm font-semibold flex items-center justify-between bg-slate-100 text-slate-600">
+          <span>ผลต่าง (นับจริง − หน้าตั๋ว)</span>
+          <span id="cashDiffDisplay">0.00 บาท</span>
+        </div>
+
+        <!-- Allowance & OT & Percentage -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <!-- Allowance -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-amber-900">เบี้ยเลี้ยง (วันละ 50)</label>
+              <input type="checkbox" id="hasAllowance" checked onchange="calculateAll()" class="w-4 h-4 accent-teal-600" />
+            </div>
+            <input type="number" id="allowanceAmount" value="50" oninput="calculateAll()" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-950 outline-none" />
+          </div>
+
+          <!-- OT -->
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2">
+            <div class="text-xs font-bold text-indigo-900">โอที (OT)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-indigo-700">ชั่วโมง OT</label>
+                <input type="number" step="0.5" min="0" id="otHours" value="0" oninput="calculateAll()" class="w-full bg-white border border-indigo-300 rounded-lg px-2 py-1 text-sm font-bold text-indigo-950 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-indigo-700">บาท / ชม.</label>
+                <input type="number" step="1" min="0" id="otRate" value="60" oninput="calculateAll()" class="w-full bg-white border border-indigo-300 rounded-lg px-2 py-1 text-sm font-bold text-indigo-950 outline-none" />
+              </div>
+            </div>
+            <div class="text-right text-xs font-bold text-indigo-800">
+              รวม OT: <span id="otTotalDisplay">0.00</span> บาท
+            </div>
+          </div>
+
+          <!-- Percentage -->
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-900">เปอร์เซ็นต์ตั๋ว</span>
+              <span class="text-[11px] bg-emerald-200 text-emerald-900 px-1.5 py-0.5 rounded font-bold">× 0.05 (5%)</span>
+            </div>
+            <div id="percentTotalDisplay" class="text-xl font-bold text-emerald-800 mt-2">
+              0.00 <span class="text-xs font-normal">บ.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Grand Summary -->
+        <div class="bg-slate-900 text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] text-slate-300">รายได้พนักงานวันนี้ (เบี้ยเลี้ยง + โอที + %ตั๋ว)</div>
+            <div id="dailyIncomeDisplay" class="text-xl font-bold text-emerald-400">50.00 บาท</div>
+          </div>
+          <div class="text-right text-xs text-slate-300 space-y-0.5">
+            <div>เบี้ยเลี้ยง+โอที: <strong id="dailyAllowanceOtDisplay" class="text-white">50.00</strong> บ.</div>
+            <div>% หน้าตั๋ว: <strong id="dailyPercentSmall" class="text-emerald-300">0.00</strong> บ.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex gap-2">
+        <button id="saveBtn" onclick="saveRecord()" class="flex-1 bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-base">
+          <span>💾</span> บันทึกข้อมูลวันนี้
+        </button>
+        <button id="cancelEditBtn" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-3.5 rounded-2xl transition">
+          ยกเลิก
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SUMMARY / WEEK CUT ==================== -->
+    <section id="summarySection" class="hidden space-y-4">
+      <!-- Period Selector -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-teal-800 flex items-center gap-1.5">
+            <span>📅</span> เลือกรอบตัดวีค
+          </h2>
+          <div class="flex gap-1.5">
+            <button onclick="copySummaryText()" class="text-xs bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 px-2.5 py-1.5 rounded-lg font-semibold">
+              📋 คัดลอกสรุป
+            </button>
+            <button onclick="exportCSV()" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg font-semibold">
+              📥 ส่งออก CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เดือน / ปี</label>
+            <input type="month" id="filterMonth" onchange="renderSummary()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ช่วงวันที่</label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button onclick="setPeriod('1-16')" id="period1Btn" class="py-1.5 text-xs font-bold rounded-lg bg-teal-700 text-white transition">1 - 16</button>
+              <button onclick="setPeriod('17-31')" id="period2Btn" class="py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:bg-white transition">17 - 31</button>
+              <button onclick="setPeriod('all')" id="periodAllBtn" class="py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:bg-white transition">ทั้งเดือน</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Cards (Separated clearly as requested) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Card 1: % Ticket -->
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-emerald-100 font-medium">ผลรวมเปอร์เซ็นต์หน้าตั๋ว (0.05)</div>
+          <div id="sumPercent" class="text-3xl font-bold mt-1">0.00 <span class="text-sm font-normal">บาท</span></div>
+          <div class="mt-2 pt-2 border-t border-white/20 text-xs text-emerald-50 flex justify-between">
+            <span>ยอดขายตั๋วรวม:</span>
+            <strong id="sumTicketSales">0.00 บ.</strong>
+          </div>
+        </div>
+
+        <!-- Card 2: Allowance + OT -->
+        <div class="bg-gradient-to-br from-indigo-600 to-slate-800 text-white rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-indigo-100 font-medium">ผลรวมเบี้ยเลี้ยง + โอที</div>
+          <div id="sumAllowanceOt" class="text-3xl font-bold mt-1">0.00 <span class="text-sm font-normal">บาท</span></div>
+          <div class="mt-2 pt-2 border-t border-white/20 text-xs text-indigo-100 flex justify-between">
+            <span>เบี้ยเลี้ยง: <strong id="sumAllowance">0</strong> บ.</span>
+            <span>โอที: <strong id="sumOt">0</strong> บ. (<span id="sumOtHours">0</span> ชม.)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall Metrics -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-white border border-slate-200 rounded-xl p-3 text-center">
+          <div class="text-[11px] text-slate-500">จำนวนวันทำงาน</div>
+          <div id="sumDays" class="text-lg font-bold text-slate-800">0 วัน</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 text-center">
+          <div class="text-[11px] text-slate-500">ยอดนับได้จริงรวม</div>
+          <div id="sumActualCash" class="text-lg font-bold text-teal-700">0</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 text-center">
+          <div class="text-[11px] text-slate-500">รายได้สุทธิรวม</div>
+          <div id="sumGrandIncome" class="text-lg font-bold text-emerald-700">0</div>
+        </div>
+      </div>
+
+      <!-- Records List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-700">รายการที่บันทึกไว้ (<span id="recordCountLabel">0</span>)</h3>
+          <button onclick="clearAllConfirm()" class="text-xs text-rose-600 hover:underline font-medium">ลบทั้งหมด</button>
+        </div>
+        <div id="recordsList" class="divide-y divide-slate-100">
+          <!-- Records rendered by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+    บันทึกเรียบร้อยแล้ว
+  </div>
+
+  <!-- Roll Modal (For adding new ticket rolls) -->
+  <div id="rollModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden">
+      <div class="px-4 py-3 bg-teal-700 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm" id="rollModalTitle">เบิกตั๋วม้วนใหม่ - ราคา 9 บาท</h3>
+        <button onclick="closeRollModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3" id="rollModalBody"></div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button onclick="addExtraRoll()" class="text-xs bg-teal-50 text-teal-700 border border-teal-300 hover:bg-teal-100 font-bold px-3 py-2 rounded-xl">
+          + เพิ่มม้วนอีก
+        </button>
+        <button onclick="closeRollModal()" class="bg-teal-700 text-white text-sm font-bold px-5 py-2 rounded-xl hover:bg-teal-800">
+          ตกลง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRICES = [9, 11, 12, 13, 15, 16, 17, 18, 19, 21, 23, 25];
+    const STORAGE_KEY = 'krapi_calc_records_v1';
+    const PROFILE_KEY = 'krapi_calc_profile_v1';
+
+    let extraRolls = {}; // { [price]: [{start: '', end: ''}, ...] }
+    let editingId = null;
+    let activePeriod = '1-16';
+    let currentModalPrice = null;
+
+    function init() {
+      PRICES.forEach(p => extraRolls[p] = []);
+      buildTicketTable();
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+
+      document.getElementById('workDate').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('filterMonth').value = `${yyyy}-${mm}`;
+      activePeriod = now.getDate() <= 16 ? '1-16' : '17-31';
+      updatePeriodButtons();
+
+      // Load saved staff profile defaults
+      const profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
+      if (profile.staffName) document.getElementById('staffName').value = profile.staffName;
+      if (profile.busRoute) document.getElementById('busRoute').value = profile.busRoute;
+      if (profile.busNumber) document.getElementById('busNumber').value = profile.busNumber;
+      if (profile.edcNumber) document.getElementById('edcNumber').value = profile.edcNumber;
+      if (profile.otRate) document.getElementById('otRate').value = profile.otRate;
+
+      calculateAll();
+    }
+
+    function buildTicketTable() {
+      const tbody = document.getElementById('ticketTableBody');
+      tbody.innerHTML = PRICES.map(price => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="py-2 px-2 text-center">
+            <span class="inline-block w-9 py-1 rounded-lg bg-teal-100 text-teal-900 font-bold text-xs">${price}</span>
+          </td>
+          <td class="py-1.5 px-1">
+            <input type="number" inputmode="numeric" id="start_${price}" oninput="calculateAll()" placeholder="เริ่ม"
+              class="w-full text-center border border-slate-300 rounded-lg py-1.5 px-1 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </td>
+          <td class="py-1.5 px-1">
+            <input type="number" inputmode="numeric" id="end_${price}" oninput="calculateAll()" placeholder="เลิก"
+              class="w-full text-center border border-slate-300 rounded-lg py-1.5 px-1 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </td>
+          <td class="py-1.5 px-1 text-center">
+            <button type="button" onclick="openRollModal(${price})" id="rollBtn_${price}"
+              class="text-[11px] font-bold px-2 py-1.5 rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-teal-500 hover:text-teal-700 hover:bg-teal-50 transition whitespace-nowrap">
+              +ม้วน
+            </button>
+          </td>
+          <td class="py-2 px-2 text-right font-semibold text-slate-700 text-xs" id="qty_${price}">0</td>
+          <td class="py-2 px-2 text-right font-bold text-teal-800 text-xs" id="amt_${price}">0</td>
+        </tr>
+      `).join('');
+    }
+
+    // ---- Modal for extra rolls ----
+    function openRollModal(price) {
+      currentModalPrice = price;
+      document.getElementById('rollModalTitle').textContent = `เบิกตั๋วม้วนใหม่ - ราคา ${price} บาท`;
+      if (!extraRolls[price] || extraRolls[price].length === 0) {
+        extraRolls[price] = [{ start: '', end: '' }];
+      }
+      renderRollModalBody();
+      const modal = document.getElementById('rollModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderRollModalBody() {
+      const price = currentModalPrice;
+      const body = document.getElementById('rollModalBody');
+      const rolls = extraRolls[price] || [];
+      if (rolls.length === 0) {
+        body.innerHTML = `<div class="text-center text-sm text-slate-400 py-4">ยังไม่มีม้วนเพิ่มเติม กด "+ เพิ่มม้วนอีก" เพื่อเพิ่ม</div>`;
+        return;
+      }
+      body.innerHTML = rolls.map((r, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-800">ม้วนที่ ${idx + 2}</span>
+            <button onclick="removeExtraRoll(${idx})" class="text-xs text-rose-600 font-semibold">ลบ</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-0.5">เลขเริ่มต้น</label>
+              <input type="number" inputmode="numeric" value="${r.start}" oninput="updateExtraRoll(${idx}, 'start', this.value)" placeholder="เริ่ม"
+                class="w-full text-center bg-white border border-slate-300 rounded-lg py-1.5 text-sm outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-0.5">เลขตอนเลิก</label>
+              <input type="number" inputmode="numeric" value="${r.end}" oninput="updateExtraRoll(${idx}, 'end', this.value)" placeholder="เลิก"
+                class="w-full text-center bg-white border border-slate-300 rounded-lg py-1.5 text-sm outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addExtraRoll() {
+      extraRolls[currentModalPrice].push({ start: '', end: '' });
+      renderRollModalBody();
+    }
+
+    function removeExtraRoll(idx) {
+      extraRolls[currentModalPrice].splice(idx, 1);
+      renderRollModalBody();
+      calculateAll();
+    }
+
+    function updateExtraRoll(idx, field, value) {
+      extraRolls[currentModalPrice][idx][field] = value;
+      calculateAll();
+    }
+
+    function closeRollModal() {
+      const price = currentModalPrice;
+      // Clean empty rolls
+      if (price && extraRolls[price]) {
+        extraRolls[price] = extraRolls[price].filter(r => r.start !== '' || r.end !== '');
+      }
+      const modal = document.getElementById('rollModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      calculateAll();
+    }
+
+    function diffTickets(startVal, endVal) {
+      if (startVal === '' || endVal === '') return 0;
+      const s = Number(startVal);
+      const e = Number(endVal);
+      if (isNaN(s) || isNaN(e) || e < s) return 0;
+      return e - s;
+    }
+
+    function calculateAll() {
+      let totalQty = 0;
+      let totalAmount = 0;
+
+      PRICES.forEach(price => {
+        const startVal = document.getElementById(`start_${price}`).value;
+        const endVal = document.getElementById(`end_${price}`).value;
+        let qty = diffTickets(startVal, endVal);
+
+        const rolls = extraRolls[price] || [];
+        let validExtraCount = 0;
+        rolls.forEach(r => {
+          if (r.start !== '' || r.end !== '') validExtraCount++;
+          qty += diffTickets(r.start, r.end);
+        });
+
+        const btn = document.getElementById(`rollBtn_${price}`);
+        if (validExtraCount > 0) {
+          btn.textContent = `+${validExtraCount} ม้วน`;
+          btn.className = 'text-[11px] font-bold px-2 py-1.5 rounded-lg bg-amber-100 border border-amber-400 text-amber-900 transition whitespace-nowrap';
+        } else {
+          btn.textContent = '+ม้วน';
+          btn.className = 'text-[11px] font-bold px-2 py-1.5 rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-teal-500 hover:text-teal-700 hover:bg-teal-50 transition whitespace-nowrap';
+        }
+
+        const amt = qty * price;
+        totalQty += qty;
+        totalAmount += amt;
+
+        document.getElementById(`qty_${price}`).textContent = qty.toLocaleString();
+        document.getElementById(`amt_${price}`).textContent = amt.toLocaleString();
+      });
+
+      document.getElementById('totalTicketsCount').textContent = totalQty.toLocaleString();
+      document.getElementById('totalTicketsAmount').textContent = totalAmount.toLocaleString();
+      document.getElementById('expectedTotalDisplay').innerHTML = `${fmt(totalAmount)} <span class="text-xs font-normal">บ.</span>`;
+
+      const actualVal = document.getElementById('actualCash').value;
+      const actualCash = actualVal === '' ? 0 : Number(actualVal);
+      const diff = actualVal === '' ? 0 : actualCash - totalAmount;
+
+      const diffBox = document.getElementById('cashDiffBox');
+      const diffDisplay = document.getElementById('cashDiffDisplay');
+      if (actualVal === '') {
+        diffBox.className = 'rounded-xl px-3 py-2 text-sm font-semibold flex items-center justify-between bg-slate-100 text-slate-600';
+        diffDisplay.textContent = 'ยังไม่ได้กรอกยอดนับจริง';
+      } else if (diff === 0) {
+        diffBox.className = 'rounded-xl px-3 py-2 text-sm font-semibold flex items-center justify-between bg-emerald-100 text-emerald-800';
+        diffDisplay.textContent = 'พอดีเป๊ะ (0.00 บาท)';
+      } else if (diff > 0) {
+        diffBox.className = 'rounded-xl px-3 py-2 text-sm font-semibold flex items-center justify-between bg-sky-100 text-sky-800';
+        diffDisplay.textContent = `เงินเกิน +${fmt(diff)} บาท`;
+      } else {
+        diffBox.className = 'rounded-xl px-3 py-2 text-sm font-semibold flex items-center justify-between bg-rose-100 text-rose-800';
+        diffDisplay.textContent = `เงินขาด ${fmt(diff)} บาท`;
+      }
+
+      const hasAllowance = document.getElementById('hasAllowance').checked;
+      const allowance = hasAllowance ? Number(document.getElementById('allowanceAmount').value || 0) : 0;
+      const otHours = Number(document.getElementById('otHours').value || 0);
+      const otRate = Number(document.getElementById('otRate').value || 0);
+      const otTotal = otHours * otRate;
+      const percent = totalAmount * 0.05;
+
+      document.getElementById('otTotalDisplay').textContent = fmt(otTotal);
+      document.getElementById('percentTotalDisplay').innerHTML = `${fmt(percent)} <span class="text-xs font-normal">บ.</span>`;
+      document.getElementById('dailyAllowanceOtDisplay').textContent = fmt(allowance + otTotal);
+      document.getElementById('dailyPercentSmall').textContent = fmt(percent);
+      document.getElementById('dailyIncomeDisplay').textContent = `${fmt(allowance + otTotal + percent)} บาท`;
+
+      return { totalQty, totalAmount, actualCash, diff, allowance, otHours, otRate, otTotal, percent };
+    }
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getRecords() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function setRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function saveRecord() {
+      const workDate = document.getElementById('workDate').value;
+      if (!workDate) {
+        showToast('กรุณาเลือกวันที่ก่อนบันทึก');
+        return;
+      }
+
+      const staffName = document.getElementById('staffName').value.trim();
+      const busRoute = document.getElementById('busRoute').value.trim();
+      const busNumber = document.getElementById('busNumber').value.trim();
+      const edcNumber = document.getElementById('edcNumber').value.trim();
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
+      const note = document.getElementById('note').value.trim();
+      const hasAllowance = document.getElementById('hasAllowance').checked;
+      const actualCashRaw = document.getElementById('actualCash').value;
+
+      const calc = calculateAll();
+
+      const tickets = {};
+      PRICES.forEach(p => {
+        tickets[p] = {
+          start: document.getElementById(`start_${p}`).value,
+          end: document.getElementById(`end_${p}`).value,
+          extraRolls: JSON.parse(JSON.stringify(extraRolls[p] || []))
+        };
+      });
+
+      const record = {
+        id: editingId || String(Date.now()),
+        workDate,
+        startTime,
+        endTime,
+        staffName,
+        busRoute,
+        busNumber,
+        edcNumber,
+        note,
+        tickets,
+        totalQty: calc.totalQty,
+        totalAmount: calc.totalAmount,
+        actualCash: actualCashRaw === '' ? calc.totalAmount : calc.actualCash,
+        actualCashEntered: actualCashRaw !== '',
+        diff: actualCashRaw === '' ? 0 : calc.diff,
+        hasAllowance,
+        allowance: calc.allowance,
+        otHours: calc.otHours,
+        otRate: calc.otRate,
+        otTotal: calc.otTotal,
+        percent: calc.percent
+      };
+
+      // Save defaults for convenience
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        staffName, busRoute, busNumber, edcNumber, otRate: calc.otRate
+      }));
+
+      const records = getRecords();
+      if (editingId) {
+        const idx = records.findIndex(r => r.id === editingId);
+        if (idx >= 0) records[idx] = record;
+        showToast('อัปเดตข้อมูลเรียบร้อยแล้ว');
+      } else {
+        records.push(record);
+        showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
+      }
+      records.sort((a, b) => b.workDate.localeCompare(a.workDate) || b.id.localeCompare(a.id));
+      setRecords(records);
+
+      resetForm(false);
+      switchTab('summary');
+    }
+
+    function resetForm(resetDate = true) {
+      editingId = null;
+      document.getElementById('editBadge').classList.add('hidden');
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('saveBtn').innerHTML = '<span>💾</span> บันทึกข้อมูลวันนี้';
+
+      if (resetDate) {
+        const now = new Date();
+        document.getElementById('workDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+      document.getElementById('startTime').value = '';
+      document.getElementById('endTime').value = '';
+      document.getElementById('note').value = '';
+      document.getElementById('actualCash').value = '';
+      document.getElementById('otHours').value = '0';
+      document.getElementById('hasAllowance').checked = true;
+      document.getElementById('allowanceAmount').value = '50';
+      clearTicketInputs();
+    }
+
+    function clearTicketInputs() {
+      PRICES.forEach(p => {
+        document.getElementById(`start_${p}`).value = '';
+        document.getElementById(`end_${p}`).value = '';
+        extraRolls[p] = [];
+      });
+      calculateAll();
+    }
+
+    function loadPreviousDayEndTickets() {
+      const records = getRecords();
+      if (records.length === 0) {
+        showToast('ยังไม่มีข้อมูลวันก่อนให้ดึง');
+        return;
+      }
+      const latest = records[0];
+      PRICES.forEach(p => {
+        const t = latest.tickets && latest.tickets[p];
+        if (!t) return;
+        let lastEnd = t.end || '';
+        if (t.extraRolls && t.extraRolls.length > 0) {
+          for (let i = t.extraRolls.length - 1; i >= 0; i--) {
+            if (t.extraRolls[i].end !== '') {
+              lastEnd = t.extraRolls[i].end;
+              break;
+            }
+          }
+        }
+        document.getElementById(`start_${p}`).value = lastEnd;
+      });
+      calculateAll();
+      showToast(`ดึงเลขเลิกจากวันที่ ${formatThaiDate(latest.workDate)} แล้ว`);
+    }
+
+    function editRecord(id) {
+      const record = getRecords().find(r => r.id === id);
+      if (!record) return;
+
+      editingId = record.id;
+      document.getElementById('editBadge').classList.remove('hidden');
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('saveBtn').innerHTML = '<span>✅</span> บันทึกการแก้ไข';
+
+      document.getElementById('workDate').value = record.workDate;
+      document.getElementById('startTime').value = record.startTime || '';
+      document.getElementById('endTime').value = record.endTime || '';
+      document.getElementById('staffName').value = record.staffName || '';
+      document.getElementById('busRoute').value = record.busRoute || '';
+      document.getElementById('busNumber').value = record.busNumber || '';
+      document.getElementById('edcNumber').value = record.edcNumber || '';
+      document.getElementById('note').value = record.note || '';
+      document.getElementById('actualCash').value = record.actualCashEntered ? record.actualCash : '';
+      document.getElementById('hasAllowance').checked = record.hasAllowance !== false;
+      document.getElementById('allowanceAmount').value = record.allowance !== undefined ? record.allowance : 50;
+      document.getElementById('otHours').value = record.otHours || 0;
+      document.getElementById('otRate').value = record.otRate || 60;
+
+      PRICES.forEach(p => {
+        const t = (record.tickets && record.tickets[p]) || {};
+        document.getElementById(`start_${p}`).value = t.start || '';
+        document.getElementById(`end_${p}`).value = t.end || '';
+        extraRolls[p] = t.extraRolls ? JSON.parse(JSON.stringify(t.extraRolls)) : [];
+      });
+
+      calculateAll();
+      switchTab('daily');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('ต้องการลบรายการนี้ใช่หรือไม่?')) return;
+      const updated = getRecords().filter(r => r.id !== id);
+      setRecords(updated);
+      renderSummary();
+      showToast('ลบรายการเรียบร้อยแล้ว');
+    }
+
+    function clearAllConfirm() {
+      if (getRecords().length === 0) return;
+      if (!confirm('ต้องการลบข้อมูลที่บันทึกไว้ทั้งหมดจริงหรือไม่? (กู้คืนไม่ได้)')) return;
+      setRecords([]);
+      renderSummary();
+      showToast('ล้างข้อมูลทั้งหมดแล้ว');
+    }
+
+    // ---- Tab & Summary ----
+    function switchTab(tab) {
+      const dailySec = document.getElementById('dailySection');
+      const sumSec = document.getElementById('summarySection');
+      const dailyBtn = document.getElementById('tabDailyBtn');
+      const sumBtn = document.getElementById('tabSummaryBtn');
+
+      if (tab === 'daily') {
+        dailySec.classList.remove('hidden');
+        sumSec.classList.add('hidden');
+        dailyBtn.className = 'tab-active py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5';
+        sumBtn.className = 'text-teal-100 hover:bg-white/10 py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5';
+      } else {
+        dailySec.classList.add('hidden');
+        sumSec.classList.remove('hidden');
+        sumBtn.className = 'tab-active py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5';
+        dailyBtn.className = 'text-teal-100 hover:bg-white/10 py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5';
+        renderSummary();
+      }
+    }
+
+    function setPeriod(period) {
+      activePeriod = period;
+      updatePeriodButtons();
+      renderSummary();
+    }
+
+    function updatePeriodButtons() {
+      const map = { '1-16': 'period1Btn', '17-31': 'period2Btn', 'all': 'periodAllBtn' };
+      Object.keys(map).forEach(k => {
+        const el = document.getElementById(map[k]);
+        if (k === activePeriod) {
+          el.className = 'py-1.5 text-xs font-bold rounded-lg bg-teal-700 text-white transition shadow-sm';
+        } else {
+          el.className = 'py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:bg-white transition';
+        }
+      });
+    }
+
+    function getFilteredRecords() {
+      const month = document.getElementById('filterMonth').value; // YYYY-MM
+      return getRecords().filter(r => {
+        if (!r.workDate || !r.workDate.startsWith(month)) return false;
+        const day = Number(r.workDate.split('-')[2]);
+        if (activePeriod === '1-16') return day >= 1 && day <= 16;
+        if (activePeriod === '17-31') return day >= 17 && day <= 31;
+        return true;
+      });
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${Number(d)} ${months[Number(m) - 1]} ${Number(y) + 543}`;
+    }
+
+    function renderSummary() {
+      const filtered = getFilteredRecords();
+      let sumTicketSales = 0, sumPercent = 0, sumAllowance = 0, sumOt = 0, sumOtHours = 0, sumActualCash = 0;
+
+      filtered.forEach(r => {
+        sumTicketSales += Number(r.totalAmount || 0);
+        sumPercent += Number(r.percent || 0);
+        sumAllowance += Number(r.allowance || 0);
+        sumOt += Number(r.otTotal || 0);
+        sumOtHours += Number(r.otHours || 0);
+        sumActualCash += Number(r.actualCash || 0);
+      });
+
+      const sumAllowanceOt = sumAllowance + sumOt;
+      document.getElementById('sumPercent').innerHTML = `${fmt(sumPercent)} <span class="text-sm font-normal">บาท</span>`;
+      document.getElementById('sumTicketSales').textContent = `${fmt(sumTicketSales)} บ.`;
+      document.getElementById('sumAllowanceOt').innerHTML = `${fmt(sumAllowanceOt)} <span class="text-sm font-normal">บาท</span>`;
+      document.getElementById('sumAllowance').textContent = sumAllowance.toLocaleString();
+      document.getElementById('sumOt').textContent = sumOt.toLocaleString();
+      document.getElementById('sumOtHours').textContent = sumOtHours;
+      document.getElementById('sumDays').textContent = `${filtered.length} วัน`;
+      document.getElementById('sumActualCash').textContent = sumActualCash.toLocaleString();
+      document.getElementById('sumGrandIncome').textContent = (sumPercent + sumAllowanceOt).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+      document.getElementById('recordCountLabel').textContent = filtered.length;
+
+      const listEl = document.getElementById('recordsList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลในช่วงวันที่ที่เลือก</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => `
+        <div class="p-3.5 hover:bg-slate-50 transition space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <span>${formatThaiDate(r.workDate)}</span>
+                ${r.busRoute ? `<span class="text-[11px] bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded font-semibold">สาย ${r.busRoute}</span>` : ''}
+                ${r.busNumber ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${r.busNumber}</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                ${r.staffName || 'ไม่ระบุชื่อ'}
+                ${r.startTime || r.endTime ? `• เวลา ${r.startTime || '--:--'}-${r.endTime || '--:--'}` : ''}
+                ${r.edcNumber ? `• EDC: ${r.edcNumber}` : ''}
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="editRecord('${r.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">แก้ไข</button>
+              <button onclick="deleteRecord('${r.id}')" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg font-semibold">ลบ</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2 text-xs">
+            <div>
+              <span class="text-slate-400 block text-[10px]">หน้าตั๋ว (${r.totalQty} ใบ)</span>
+              <strong class="text-slate-800">${fmt(r.totalAmount)}</strong>
+            </div>
+            <div>
+              <span class="text-emerald-600 block text-[10px]">% หน้าตั๋ว (0.05)</span>
+              <strong class="text-emerald-700">${fmt(r.percent)}</strong>
+            </div>
+            <div>
+              <span class="text-indigo-600 block text-[10px]">เบี้ยเลี้ยง + OT</span>
+              <strong class="text-indigo-700">${fmt((r.allowance || 0) + (r.otTotal || 0))}</strong>
+            </div>
+          </div>
+          ${r.note ? `<div class="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded-lg">หมายเหตุ: ${r.note}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function copySummaryText() {
+      const filtered = getFilteredRecords();
+      if (filtered.length === 0) {
+        showToast('ไม่มีข้อมูลให้คัดลอก');
+        return;
+      }
+      const month = document.getElementById('filterMonth').value;
+      const periodText = activePeriod === 'all' ? 'ทั้งเดือน' : `วันที่ ${activePeriod}`;
+      let sumTicketSales = 0, sumPercent = 0, sumAllowance = 0, sumOt = 0, sumOtHours = 0;
+      filtered.forEach(r => {
+        sumTicketSales += Number(r.totalAmount || 0);
+        sumPercent += Number(r.percent || 0);
+        sumAllowance += Number(r.allowance || 0);
+        sumOt += Number(r.otTotal || 0);
+        sumOtHours += Number(r.otHours || 0);
+      });
+      const text = [
+        `📊 สรุปยอดกระปี๋คำนวณ`,
+        `ประจำเดือน: ${month} (${periodText})`,
+        `จำนวนวันทำงาน: ${filtered.length} วัน`,
+        `-----------------------`,
+        `🎟️ ยอดขายตั๋วรวม: ${fmt(sumTicketSales)} บาท`,
+        `💹 เปอร์เซ็นต์หน้าตั๋ว (0.05): ${fmt(sumPercent)} บาท`,
+        `-----------------------`,
+        `🍱 เบี้ยเลี้ยงรวม: ${fmt(sumAllowance)} บาท`,
+        `⏰ โอทีรวม (${sumOtHours} ชม.): ${fmt(sumOt)} บาท`,
+        `💰 รวมเบี้ยเลี้ยง + โอที: ${fmt(sumAllowance + sumOt)} บาท`,
+        `-----------------------`,
+        `✅ รายได้สุทธิรวม: ${fmt(sumPercent + sumAllowance + sumOt)} บาท`
+      ].join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('คัดลอกข้อความสรุปแล้ว');
+      }).catch(() => {
+        showToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่');
+      });
+    }
+
+    function exportCSV() {
+      const filtered = getFilteredRecords();
+      if (filtered.length === 0) {
+        showToast('ไม่มีข้อมูลให้ส่งออก');
+        return;
+      }
+      const headers = ['วันที่', 'เวลาเข้า', 'เวลาเลิก', 'ชื่อพนักงาน', 'สายรถ', 'เบอร์รถ', 'EDC', 'จำนวนตั๋ว', 'ยอดหน้าตั๋ว', 'นับได้จริง', 'เบี้ยเลี้ยง', 'ชม.OT', 'ค่าOT', 'เปอร์เซ็นต์0.05', 'เบี้ยเลี้ยง+OT', 'หมายเหตุ'];
+      const rows = filtered.map(r => [
+        r.workDate, r.startTime, r.endTime, r.staffName, r.busRoute, r.busNumber, r.edcNumber,
+        r.totalQty, r.totalAmount, r.actualCash, r.allowance, r.otHours, r.otTotal,
+        Number(r.percent).toFixed(2), Number((r.allowance || 0) + (r.otTotal || 0)).toFixed(2), r.note
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `krapi_summary_${document.getElementById('filterMonth').value}_${activePeriod}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์ CSV แล้ว');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    init();
+  </script>
+</body>
+</html>
